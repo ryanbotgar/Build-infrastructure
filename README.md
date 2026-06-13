@@ -1,6 +1,8 @@
 # Infraestrutura como Código com Terraform e AWS
 
-Provisionamento de uma instância EC2 na AWS utilizando Terraform, seguindo o tutorial oficial da HashiCorp ([AWS - Build Infrastructure](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/aws-build)).
+**Aluno:** Ryan Gartlan · **Turma:** T13 · **Data:** 12 de junho de 2026
+
+Provisionamento de uma instância EC2 na AWS utilizando Terraform, seguindo o passo a passo e o vídeo do tutorial oficial da HashiCorp ([AWS - Build Infrastructure](https://developer.hashicorp.com/terraform/tutorials/aws-get-started/aws-build)).
 
 ## Objetivo
 
@@ -14,6 +16,8 @@ Demonstrar o conceito de Infraestrutura como Código (IaC) usando o Terraform pa
 | AWS CLI v2 | Autenticação e verificação de credenciais |
 | Conta AWS (Free Tier) | Provedor de nuvem onde a infraestrutura é criada |
 | Provider hashicorp/aws (~> 5.92) | Plugin que traduz o código em chamadas à API da AWS |
+
+> **Adaptações em relação ao tutorial:** o tutorial usa a região `us-west-2` e o tipo `t2.micro`, mas utilizei `us-east-2` e `t3.micro` porque `us-east-2` era a única região disponível na minha conta AWS, e o `t2.micro` não estava mais elegível no Free Tier.
 
 ## Estrutura do projeto
 
@@ -45,15 +49,15 @@ aws --version
 
 ### 2. Configuração das credenciais AWS
 
-Autenticação do provider com as credenciais do usuário IAM.
+Configuração interativa das credenciais IAM (Access Key, Secret Key, região e formato de saída).
 
 ```bash
-aws configure list
+aws configure
 ```
 
 ![Credenciais configuradas](./imagens/02-credenciais.png)
 
-*Propósito: permitir que o Terraform se autentique na API da AWS. As credenciais ficam fora do repositório, em `~/.aws/credentials`.*
+*Propósito: registrar as credenciais do usuário IAM para que o Terraform e o AWS CLI se autentiquem na API da AWS. Os valores ficam salvos localmente em `~/.aws/credentials`, fora do repositório.*
 
 ### 3. Escrita da configuração
 
@@ -131,7 +135,18 @@ A saída de `terraform show` é extensa; abaixo, os blocos principais. O primeir
 
 ## Recursos provisionados na nuvem
 
-Esta seção evidencia, pelo console da AWS, os itens criados via Terraform. A partir de uma única declaração de instância EC2, o Terraform provisionou também os recursos de rede e armazenamento associados (VPC, subnet, security group e volume EBS).
+Esta seção evidencia, pelo console da AWS, os itens relacionados à infraestrutura. O Terraform criou efetivamente a instância EC2 e o volume EBS associado. A instância foi alocada na VPC e na subnet default da conta, que já existiam previamente e não foram criadas pelo Terraform, conforme detalhado na subseção de rede.
+
+| Recurso | Identificador | Detalhes |
+|---------|---------------|----------|
+| Instância EC2 | `i-0d35703cb026d0198` | Nome `learn-terraform`, tipo `t3.micro`, estado *running* |
+| AMI | Ubuntu 24.04 Noble | Data source `data.aws_ami.ubuntu` |
+| Região / AZ | `us-east-2` / `us-east-2c` | Única região disponível na conta |
+| IP público | `18.221.122.37` | Atribuído automaticamente |
+| VPC | `vpc-090d253435cbc147f` | VPC padrão da região |
+| Subnet | `subnet-0ef59e03d9cb2d03b` | Subnet pública associada |
+| Volume EBS | 8 GB (`gp3`) | Disco raiz anexado à instância |
+| Security group | Associado à instância | Regras de tráfego de entrada e saída |
 
 ### Instância EC2
 
@@ -160,6 +175,18 @@ Instância `learn-terraform` em execução, do tipo `t3.micro`, na região `us-e
 
 *Security group associado à instância, controlando o tráfego de rede de entrada e saída.*
 
+### Rede (VPC e subnet)
+
+A instância EC2 foi provisionada dentro da VPC default da conta AWS. É importante notar que a VPC e a subnet não foram criadas pelo Terraform: elas já existiam na conta (toda conta AWS nova inclui uma VPC default). O código Terraform apenas associou a instância a essa rede preexistente. Os recursos efetivamente criados pelo Terraform foram a instância EC2 e seu volume EBS.
+
+![VPC no console](./imagens/18-vpc.png)
+
+*VPC default da conta, onde a instância foi alocada.*
+
+![Subnet no console](./imagens/19-subnet.png)
+
+*Subnet em que a instância foi posicionada, dentro da VPC default.*
+
 ---
 
 ## Destruição da infraestrutura
@@ -170,8 +197,8 @@ Após a coleta das evidências, os recursos foram removidos para evitar custos.
 terraform destroy
 ```
 
-![terraform destroy - parte 1](./imagens/18-destroy-1.png)
-![terraform destroy - parte 2](./imagens/19-destroy-2.png)
+![terraform destroy - parte 1](./imagens/20-destroy-1.png)
+![terraform destroy - parte 2](./imagens/21-destroy-2.png)
 
 *Propósito: eliminar todos os recursos provisionados, deixando a conta limpa.*
 
