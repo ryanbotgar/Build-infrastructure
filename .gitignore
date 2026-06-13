@@ -1,0 +1,29 @@
+# Diretorios locais do Terraform
+**/.terraform/*
+
+# Arquivos de estado (podem conter dados sensiveis: NUNCA commitar)
+*.tfstate
+*.tfstate.*
+
+# Logs de crash
+crash.log
+crash.*.log
+
+# Arquivos de variaveis (podem conter segredos)
+*.tfvars
+*.tfvars.json
+
+# Arquivos de override
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Configuracao de CLI do Terraform
+.terraformrc
+terraform.rc
+
+# Credenciais e chaves
+.env
+*.pem
+.DS_Store
